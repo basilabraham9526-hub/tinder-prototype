@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0a0f" />
-  <meta name="description" content="Tinder — a mobile-first swipe, match and chat prototype built with vanilla HTML, CSS and JavaScript." />
+  <meta name="description" content="Tinder — a mobile-first swipe, match and chat prototype with real accounts, built with vanilla HTML, CSS and JavaScript." />
   <meta name="color-scheme" content="dark" />
   <title>Tinder — Swipe. Match. Chat.</title>
   <link rel="icon" href="assets/flame.svg" type="image/svg+xml" />
@@ -118,14 +118,14 @@
         <span>Tinder</span>
       </div>
       <h1>Swipe.<br /><span>Match.</span><br />Chat.</h1>
-      <p class="stage__lede">A mobile-first dating prototype with a real card deck, matches, and conversations. Built with vanilla HTML, CSS and JS — no build step.</p>
+      <p class="stage__lede">A mobile-first dating prototype with real accounts, a swipeable card deck, matches, and live conversations.</p>
       <ul class="stage__list">
         <li><span class="stage__key">←</span> Pass</li>
         <li><span class="stage__key">→</span> Like</li>
         <li><span class="stage__key">↑</span> Super Like</li>
         <li><span class="stage__key">⌫</span> Rewind</li>
       </ul>
-      <p class="stage__foot"><span class="status-dot"></span> Demo data stays in this browser · Supabase-ready</p>
+      <p class="stage__foot"><span class="status-dot"></span> Create an account, add a photo and start matching</p>
     </aside>
 
     <div class="app" id="app">
@@ -159,8 +159,8 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
               </div>
               <h2>That's everyone for now</h2>
-              <p>You've seen every profile in this demo. Rewind a swipe or reset the deck to keep exploring.</p>
-              <button class="btn btn--primary" id="btnResetDeck" type="button">Start over</button>
+              <p>You've seen everyone nearby. New people will show up here as they join.</p>
+              <button class="btn btn--primary" id="btnResetDeck" type="button">Refresh</button>
             </div>
           </div>
 
@@ -242,7 +242,6 @@
             <article class="me-card">
               <div class="me-card__media">
                 <img id="mePhoto" alt="Your profile" />
-                <span class="pill pill--demo">Demo profile</span>
               </div>
               <div class="me-card__body">
                 <h2 id="meName">Alex, 26</h2>
@@ -275,19 +274,24 @@
                 <span>Safety center</span>
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
               </button>
-              <button class="settings-row" type="button" data-toast="Account settings arrive with Supabase Auth.">
+              <button class="settings-row" id="btnAccountSettings" type="button">
                 <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
-                <span>Account settings</span>
+                <span>Edit profile</span>
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
               </button>
-              <button class="settings-row settings-row--danger" id="btnResetDemo" type="button">
-                <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                <span>Reset demo data</span>
+              <button class="settings-row" id="btnSignOut" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+                <span>Sign out</span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
+              </button>
+              <button class="settings-row settings-row--danger" id="btnDeleteAccount" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                <span>Delete account</span>
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
               </button>
             </div>
 
-            <p class="legal">Prototype for learning and portfolio use. Not affiliated with Tinder. Swipes, matches and messages are stored only in this browser until you connect Supabase.</p>
+            <p class="legal">Prototype for learning and portfolio use. Not affiliated with Tinder. You must be 18 or older. Your profile is visible to other signed-in members.</p>
           </div>
         </section>
       </main>
@@ -397,12 +401,67 @@
           <div class="confirm__icon">
             <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
           </div>
-          <h2 id="confirmTitle">Reset the demo?</h2>
-          <p id="confirmCopy">This clears your swipes, matches and chats from this browser.</p>
+          <h2 id="confirmTitle">Are you sure?</h2>
+          <p id="confirmCopy"></p>
           <div class="confirm__actions">
             <button class="btn btn--ghost" id="btnConfirmCancel" type="button">Cancel</button>
-            <button class="btn btn--danger" id="btnConfirmReset" type="button">Reset</button>
+            <button class="btn btn--danger" id="btnConfirmReset" type="button">Confirm</button>
           </div>
+        </div>
+      </div>
+
+      <!-- EDIT PROFILE -->
+      <div class="modal" id="editModal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-edit></div>
+        <form class="edit" id="editForm" role="dialog" aria-modal="true" aria-labelledby="editTitle" novalidate>
+          <h2 id="editTitle">Edit profile</h2>
+          <div class="edit__photo">
+            <img id="editPhotoPreview" alt="Your profile photo" />
+            <label class="btn btn--soft edit__photo-btn">
+              <svg class="icon" aria-hidden="true"><use href="#i-camera"></use></svg>
+              <span>Change photo</span>
+              <input id="editPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            </label>
+          </div>
+          <div class="edit__row">
+            <label class="field"><span>Name</span><input id="editName" type="text" maxlength="60" autocomplete="given-name" /></label>
+            <label class="field field--age"><span>Age</span><input id="editAge" type="number" min="18" max="120" inputmode="numeric" /></label>
+          </div>
+          <label class="field"><span>Job</span><input id="editJob" type="text" maxlength="80" /></label>
+          <label class="field"><span>City</span><input id="editCity" type="text" maxlength="80" autocomplete="address-level2" /></label>
+          <label class="field"><span>Bio</span><textarea id="editBio" rows="3" maxlength="500"></textarea></label>
+          <label class="field"><span>Interests <em>(comma separated)</em></span><input id="editInterests" type="text" maxlength="200" /></label>
+          <label class="field"><span>Looking for</span><input id="editLooking" type="text" maxlength="80" /></label>
+          <p class="form-error" id="editError" role="alert" hidden></p>
+          <div class="edit__actions">
+            <button class="btn btn--ghost" id="editCancel" type="button">Cancel</button>
+            <button class="btn btn--primary" id="editSave" type="submit">Save profile</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- SIGN IN / CREATE ACCOUNT -->
+      <div class="auth is-open" id="authView" aria-hidden="false">
+        <div class="auth__card">
+          <div class="wordmark wordmark--xl">
+            <svg class="wordmark__icon" aria-hidden="true"><use href="#i-flame"></use></svg>
+            <span>Tinder</span>
+          </div>
+          <p class="auth__lede">Swipe. Match. Chat.</p>
+          <p class="auth__loading" id="authLoading">Loading…</p>
+          <form id="authForm" novalidate hidden>
+            <div class="auth__tabs" role="tablist">
+              <button type="button" role="tab" data-auth-mode="signin" class="is-active">Sign in</button>
+              <button type="button" role="tab" data-auth-mode="signup">Create account</button>
+            </div>
+            <label class="field" data-signup-only hidden><span>First name</span><input id="authName" type="text" maxlength="60" autocomplete="given-name" /></label>
+            <label class="field" data-signup-only hidden><span>Age</span><input id="authAge" type="number" min="18" max="120" inputmode="numeric" placeholder="18 or older" /></label>
+            <label class="field"><span>Email</span><input id="authEmail" type="email" autocomplete="email" /></label>
+            <label class="field"><span>Password</span><input id="authPassword" type="password" minlength="6" autocomplete="current-password" /></label>
+            <p class="form-error" id="authError" role="alert" hidden></p>
+            <button class="btn btn--primary" id="authSubmit" type="submit">Sign in</button>
+            <p class="auth__note">You must be 18 or older. Prototype, not affiliated with Tinder.</p>
+          </form>
         </div>
       </div>
 
@@ -410,6 +469,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/store.js" defer></script>
