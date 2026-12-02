@@ -14,9 +14,13 @@
   var profilePhoto = data.profilePhoto;
 
   var profileById = {};
-  PROFILES.forEach(function (profile) {
-    profileById[profile.id] = profile;
-  });
+
+  function rebuildProfileIndex() {
+    profileById = {};
+    PROFILES.forEach(function (profile) {
+      profileById[profile.id] = profile;
+    });
+  }
 
   function $(selector, root) {
     return (root || document).querySelector(selector);
@@ -129,6 +133,38 @@
     btnConfirmReset: $('#btnConfirmReset'),
 
     toast: $('#toast'),
+
+    authView: $('#authView'),
+    authForm: $('#authForm'),
+    authName: $('#authName'),
+    authAge: $('#authAge'),
+    authEmail: $('#authEmail'),
+    authPassword: $('#authPassword'),
+    authError: $('#authError'),
+    authSubmit: $('#authSubmit'),
+    authTabs: $$('[data-auth-mode]'),
+    authSignupOnly: $$('[data-signup-only]'),
+    authLoading: $('#authLoading'),
+
+    btnAccountSettings: $('#btnAccountSettings'),
+    btnSignOut: $('#btnSignOut'),
+    btnDeleteAccount: $('#btnDeleteAccount'),
+    confirmTitle: $('#confirmTitle'),
+
+    editModal: $('#editModal'),
+    editForm: $('#editForm'),
+    editPhotoPreview: $('#editPhotoPreview'),
+    editPhoto: $('#editPhoto'),
+    editName: $('#editName'),
+    editAge: $('#editAge'),
+    editJob: $('#editJob'),
+    editCity: $('#editCity'),
+    editBio: $('#editBio'),
+    editInterests: $('#editInterests'),
+    editLooking: $('#editLooking'),
+    editError: $('#editError'),
+    editSave: $('#editSave'),
+    editCancel: $('#editCancel'),
   };
 
   var ui = {
@@ -140,7 +176,10 @@
     matchProfileId: null,
     chatProfileId: null,
     toastTimer: null,
-    replyTimers: {},
+    authMode: 'signin',
+    bound: false,
+    confirmAction: null,
+    pendingPhoto: null,
   };
 
   /* =========================================================
@@ -148,11 +187,145 @@
      ========================================================= */
 
   function init() {
-    Store.init();
-    bindEvents();
-    renderAll();
-    switchScreen('discover', true);
-    syncInert();
+    bindAuthEvents();
+    setAuthMode('signin');
+    Store.getSession().then(function (session) {
+      if (session) enterApp();
+      else showAuth();
+    }).catch(function () {
+      showAuth('Could not reach the server. Check your connection and refresh.');
+    });
+  }
+
+  function showAuth(message) {
+    el.authLoading.hidden = true;
+    el.authForm.hidden = false;
+    el.authView.classList.add('is-open');
+    el.authView.setAttribute('aria-hidden', 'false');
+    el.appMain.inert = true;
+    el.tabbar.inert = true;
+    setAuthError(message || '');
+  }
+
+  function hideAuth() {
+    el.authView.classList.remove('is-open');
+    el.authView.setAttribute('aria-hidden', 'true');
+    el.appMain.inert = false;
+    el.tabbar.inert = false;
+  }
+
+  function enterApp() {
+    el.authLoading.hidden = false;
+    el.authForm.hidden = true;
+    el.authView.classList.add('is-open');
+    return Store.load().then(function () {
+      rebuildProfileIndex();
+      if (!ui.bound) {
+        bindEvents();
+        Store.onChange(onStoreChange);
+        ui.bound = true;
+      }
+      hideAuth();
+      renderAll();
+      switchScreen('discover', true);
+      syncInert();
+      if (!CURRENT_USER.hasPhoto) {
+        toast('Add a photo in Profile so people can see you.');
+      }
+    }).catch(function (error) {
+      Store.signOut().then(function () {
+        showAuth((error && error.message) || 'Could not load your account.');
+      });
+    });
+  }
+
+  function onStoreChange(type) {
+    if (type === 'send-failed') {
+      toast('Message could not be sent.');
+    }
+    rebuildProfileIndex();
+    if (type === 'profiles') renderDeck();
+    renderMatches();
+    syncTabBadges();
+    if (ui.chatProfileId) {
+      var open = Store.getMatch(ui.chatProfileId);
+      if (open && open.unread) Store.markRead(ui.chatProfileId);
+      renderChat();
+    }
+  }
+
+  /* =========================================================
+     Auth
+     ========================================================= */
+
+  function setAuthError(message) {
+    el.authError.textContent = message || '';
+    el.authError.hidden = !message;
+  }
+
+  function setAuthMode(mode) {
+    ui.authMode = mode === 'signup' ? 'signup' : 'signin';
+    var signup = ui.authMode === 'signup';
+    el.authTabs.forEach(function (tab) {
+      var active = tab.dataset.authMode === ui.authMode;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    el.authSignupOnly.forEach(function (node) {
+      node.hidden = !signup;
+    });
+    el.authName.required = signup;
+    el.authAge.required = signup;
+    el.authPassword.autocomplete = signup ? 'new-password' : 'current-password';
+    el.authSubmit.textContent = signup ? 'Create account' : 'Sign in';
+    setAuthError('');
+  }
+
+  function bindAuthEvents() {
+    el.authTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        setAuthMode(tab.dataset.authMode);
+      });
+    });
+
+    el.authForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var email = el.authEmail.value.trim();
+      var password = el.authPassword.value;
+      var signup = ui.authMode === 'signup';
+      var name = el.authName.value.trim();
+      var age = Number(el.authAge.value);
+
+      if (!email || !password) return setAuthError('Enter your email and password.');
+      if (signup) {
+        if (!name) return setAuthError('Enter your first name.');
+        if (!Number.isInteger(age) || age < 18) return setAuthError('You must be 18 or older to create an account.');
+        if (password.length < 6) return setAuthError('Password must be at least 6 characters.');
+      }
+
+      setAuthError('');
+      el.authSubmit.disabled = true;
+      el.authSubmit.textContent = signup ? 'Creating account…' : 'Signing in…';
+
+      var request = signup
+        ? Store.signUp(email, password, name, age)
+        : Store.signIn(email, password).then(function (session) { return { session: session }; });
+
+      request.then(function (result) {
+        if (result.needsConfirmation) {
+          setAuthMode('signin');
+          setAuthError('Account created. Check your email to confirm it, then sign in.');
+          return null;
+        }
+        el.authPassword.value = '';
+        return enterApp();
+      }).catch(function (error) {
+        setAuthError((error && error.message) || 'Something went wrong.');
+      }).then(function () {
+        el.authSubmit.disabled = false;
+        el.authSubmit.textContent = ui.authMode === 'signup' ? 'Create account' : 'Sign in';
+      });
+    });
   }
 
   function bindEvents() {
@@ -172,7 +345,18 @@
       performSwipe('super', topCard());
     });
     el.btnRewind.addEventListener('click', rewind);
-    el.btnResetDeck.addEventListener('click', openConfirm);
+    el.btnResetDeck.addEventListener('click', function () {
+      el.btnResetDeck.disabled = true;
+      Store.refreshProfiles().then(function () {
+        rebuildProfileIndex();
+        renderAll();
+        if (!ui.currentProfile) toast('No new people yet. Check back soon.');
+      }).catch(function () {
+        toast('Could not refresh. Try again.');
+      }).then(function () {
+        el.btnResetDeck.disabled = false;
+      });
+    });
 
     el.btnFilters.addEventListener('click', function () {
       toast('Filters are stubbed for now — wire them to profiles in the Supabase build.');
@@ -183,11 +367,33 @@
     el.btnMatchSettings.addEventListener('click', function () {
       toast('Match settings are stubbed for this prototype.');
     });
-    el.btnProfileSettings.addEventListener('click', function () {
-      toast('Settings arrive with Supabase Auth.');
+    el.btnProfileSettings.addEventListener('click', openEdit);
+    el.btnEditProfile.addEventListener('click', openEdit);
+    el.btnAccountSettings.addEventListener('click', openEdit);
+    el.btnSignOut.addEventListener('click', function () {
+      Store.signOut().then(function () {
+        window.location.reload();
+      });
     });
-    el.btnEditProfile.addEventListener('click', function () {
-      toast('Profile editing is stubbed — see handoff.md for the Supabase flow.');
+    el.btnDeleteAccount.addEventListener('click', openDeleteConfirm);
+
+    el.editCancel.addEventListener('click', closeEdit);
+    $('[data-close-edit]').addEventListener('click', closeEdit);
+    el.editForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      saveEdit();
+    });
+    el.editPhoto.addEventListener('change', function () {
+      var file = el.editPhoto.files && el.editPhoto.files[0];
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        el.editPhoto.value = '';
+        setEditError('That photo is too large (15 MB max).');
+        return;
+      }
+      ui.pendingPhoto = file;
+      el.editPhotoPreview.src = URL.createObjectURL(file);
+      setEditError('');
     });
     el.btnEmptyGoSwipe.addEventListener('click', function () {
       switchScreen('discover');
@@ -258,11 +464,12 @@
       }
     });
 
-    el.btnResetDemo.addEventListener('click', openConfirm);
     el.btnConfirmCancel.addEventListener('click', function () {
       closeModal(el.confirmModal);
     });
-    el.btnConfirmReset.addEventListener('click', resetDemo);
+    el.btnConfirmReset.addEventListener('click', function () {
+      if (ui.confirmAction) ui.confirmAction();
+    });
     $('[data-close-confirm]').addEventListener('click', function () {
       closeModal(el.confirmModal);
     });
@@ -377,10 +584,10 @@
       '</div>' +
       '<div class="card__body">' +
         '<div class="card__name-row">' +
-          '<h2 class="card__name">' + esc(profile.name) + ' <span class="card__age">' + profile.age + '</span>' + verified + '</h2>' +
-          '<span class="card__distance"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>' + profile.distance + ' km</span>' +
+          '<h2 class="card__name">' + esc(profile.name) + (profile.age ? ' <span class="card__age">' + esc(profile.age) + '</span>' : '') + verified + '</h2>' +
+          (profile.area ? '<span class="card__distance"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>' + esc(profile.area) + '</span>' : '') +
         '</div>' +
-        '<p class="card__bio">' + esc(profile.bio) + '</p>' +
+        '<p class="card__bio">' + esc(profile.bio || 'No bio yet.') + '</p>' +
         '<div class="chips">' + interests + '</div>' +
       '</div>' +
       '<div class="stamp stamp--like" aria-hidden="true">Like</div>' +
@@ -561,40 +768,49 @@
     card.style.opacity = '0';
 
     window.setTimeout(function () {
-      var matched = direction !== 'pass' && Boolean(profile.likesYou);
-      var result = Store.recordSwipe(profile.id, direction, matched);
-      ui.animating = false;
-      ui.currentProfile = null;
-      renderAll();
+      Store.recordSwipe(profile.id, direction).then(function (result) {
+        ui.animating = false;
+        ui.currentProfile = null;
+        renderAll();
 
-      if (!result.ok) {
-        toast('That swipe could not be saved.');
-        return;
-      }
+        if (!result.ok) {
+          toast('That swipe could not be saved.');
+          return;
+        }
 
-      if (result.matched) {
-        window.setTimeout(function () {
-          showMatch(profile);
-        }, 80);
-      } else if (direction === 'super') {
-        toast('Super Like sent to ' + profile.name + '.');
-      } else if (direction === 'like') {
-        toast('Liked ' + profile.name + '.');
-      } else {
-        toast('Passed on ' + profile.name + '.');
-      }
+        if (result.matched) {
+          window.setTimeout(function () {
+            showMatch(profile);
+          }, 80);
+        } else if (direction === 'super') {
+          toast('Super Like sent to ' + profile.name + '.');
+        } else if (direction === 'like') {
+          toast('Liked ' + profile.name + '.');
+        } else {
+          toast('Passed on ' + profile.name + '.');
+        }
+      });
     }, 380);
   }
 
   function rewind() {
     if (ui.animating) return;
-    var result = Store.rewind();
-    if (!result.ok) {
-      toast(result.reason === 'empty' ? 'Nothing to rewind yet.' : 'No rewinds left.');
-      return;
-    }
-    renderAll();
-    toast('Rewound ' + result.profile.name + '.');
+    ui.animating = true;
+    Store.rewind().then(function (result) {
+      ui.animating = false;
+      if (!result.ok) {
+        var reasons = {
+          empty: 'Nothing to rewind yet.',
+          matched: 'You can not rewind a match.',
+          error: 'Could not rewind. Try again.',
+        };
+        toast(reasons[result.reason] || 'No rewinds left.');
+        syncControls();
+        return;
+      }
+      renderAll();
+      toast('Rewound ' + result.profile.name + '.');
+    });
   }
 
   function syncControls() {
@@ -705,9 +921,9 @@
     var stats = Store.stats();
     el.mePhoto.src = profilePhoto(CURRENT_USER.photo);
     el.mePhoto.alt = CURRENT_USER.name + "'s profile photo";
-    el.meName.textContent = CURRENT_USER.name + ', ' + CURRENT_USER.age;
+    el.meName.textContent = CURRENT_USER.name + (CURRENT_USER.age ? ', ' + CURRENT_USER.age : '');
     el.meLocation.textContent = CURRENT_USER.location;
-    el.meBio.textContent = CURRENT_USER.bio;
+    el.meBio.textContent = CURRENT_USER.bio || 'Add a bio and photo so people know who you are.';
     el.statLikes.textContent = String(stats.likes);
     el.statMatches.textContent = String(Store.getMatches().length);
     el.statSuper.textContent = String(Store.superLikesLeft());
@@ -809,36 +1025,6 @@
     renderChat();
     renderMatches();
     syncTabBadges();
-
-    var profile = profileById[profileId];
-    if (profile) scheduleReply(profile);
-  }
-
-  function scheduleReply(profile) {
-    if (!profile.replies || !profile.replies.length) return;
-
-    window.clearTimeout(ui.replyTimers[profile.id]);
-
-    var match = Store.getMatch(profile.id);
-    if (!match) return;
-    var theirMessages = match.messages.filter(function (message) {
-      return message.from === 'them';
-    }).length;
-    var reply = profile.replies[theirMessages % profile.replies.length];
-    var delay = 1200 + Math.random() * 900;
-
-    ui.replyTimers[profile.id] = window.setTimeout(function () {
-      if (!Store.getMatch(profile.id)) return;
-      var isOpen = ui.chatProfileId === profile.id && el.chatView.classList.contains('is-open');
-      Store.addMessage(profile.id, 'them', reply);
-
-      if (isOpen) {
-        Store.markRead(profile.id);
-        renderChat();
-      }
-      renderMatches();
-      syncTabBadges();
-    }, delay);
   }
 
   /* =========================================================
@@ -886,18 +1072,21 @@
     ui.detailProfileId = profileId;
     el.detailPhoto.src = profilePhoto(profile.photo);
     el.detailPhoto.alt = profile.name;
-    el.detailName.innerHTML = esc(profile.name) + ', ' + profile.age + (profile.verified
+    el.detailName.innerHTML = esc(profile.name) + (profile.age ? ', ' + esc(profile.age) : '') + (profile.verified
       ? ' <svg class="verified" viewBox="0 0 24 24" aria-label="Verified profile"><use href="#i-verified"></use></svg>'
       : '');
     el.detailTopPick.hidden = !profile.topPick;
-    el.detailMeta.textContent = profile.job + ' · ' + profile.area + ' · ' + profile.distance + ' km away';
-    el.detailBio.textContent = profile.bio;
+    el.detailMeta.textContent = [profile.job, profile.area].filter(Boolean).join(' · ');
+    el.detailMeta.hidden = !el.detailMeta.textContent;
+    el.detailBio.textContent = profile.bio || 'No bio yet.';
     el.detailInterests.innerHTML = profile.interests.map(function (interest) {
       return '<span class="chip-tag">' + esc(interest) + '</span>';
     }).join('');
+    $('#detailPrompt').hidden = !profile.prompt.answer;
     el.detailPromptLabel.textContent = profile.prompt.label;
     el.detailPromptAnswer.textContent = profile.prompt.answer;
-    el.detailLooking.textContent = 'Looking for: ' + profile.lookingFor;
+    el.detailLooking.textContent = profile.lookingFor ? 'Looking for: ' + profile.lookingFor : '';
+    el.detailLooking.hidden = !profile.lookingFor;
 
     var canAct = Boolean(ui.currentProfile && ui.currentProfile.id === profileId && !Store.isSeen(profileId));
     el.detailActions.hidden = !canAct;
@@ -914,35 +1103,83 @@
   }
 
   /* =========================================================
-     Reset
+     Edit profile and account
      ========================================================= */
 
-  function openConfirm() {
-    el.confirmCopy.textContent = 'This clears your swipes, matches and chats from this browser, then restores the demo match.';
+  function setEditError(message) {
+    el.editError.textContent = message || '';
+    el.editError.hidden = !message;
+  }
+
+  function openEdit() {
+    ui.pendingPhoto = null;
+    el.editPhoto.value = '';
+    el.editPhotoPreview.src = profilePhoto(CURRENT_USER.photo);
+    el.editName.value = CURRENT_USER.name || '';
+    el.editAge.value = CURRENT_USER.age || '';
+    el.editJob.value = CURRENT_USER.job || '';
+    el.editCity.value = CURRENT_USER.city || '';
+    el.editBio.value = CURRENT_USER.bio || '';
+    el.editInterests.value = (CURRENT_USER.interests || []).join(', ');
+    el.editLooking.value = CURRENT_USER.lookingFor || '';
+    setEditError('');
+    openModal(el.editModal);
+    window.setTimeout(function () {
+      el.editName.focus({ preventScroll: true });
+    }, 120);
+  }
+
+  function closeEdit() {
+    closeModal(el.editModal);
+  }
+
+  function saveEdit() {
+    setEditError('');
+    el.editSave.disabled = true;
+    el.editSave.textContent = 'Saving…';
+    Store.saveProfile({
+      name: el.editName.value,
+      age: el.editAge.value,
+      job: el.editJob.value,
+      city: el.editCity.value,
+      bio: el.editBio.value,
+      interests: el.editInterests.value,
+      lookingFor: el.editLooking.value,
+    }, ui.pendingPhoto).then(function () {
+      ui.pendingPhoto = null;
+      closeEdit();
+      renderProfile();
+      toast('Profile saved.');
+    }).catch(function (error) {
+      setEditError((error && error.message) || 'Could not save your profile.');
+    }).then(function () {
+      el.editSave.disabled = false;
+      el.editSave.textContent = 'Save profile';
+    });
+  }
+
+  function openDeleteConfirm() {
+    el.confirmTitle.textContent = 'Delete your account?';
+    el.confirmCopy.textContent = 'This permanently deletes your profile, photos, swipes, matches and messages. It can not be undone.';
+    el.btnConfirmReset.textContent = 'Delete account';
+    ui.confirmAction = deleteAccount;
     openModal(el.confirmModal);
     window.setTimeout(function () {
       el.btnConfirmCancel.focus({ preventScroll: true });
     }, 120);
   }
 
-  function resetDemo() {
-    Object.keys(ui.replyTimers).forEach(function (profileId) {
-      window.clearTimeout(ui.replyTimers[profileId]);
+  function deleteAccount() {
+    el.btnConfirmReset.disabled = true;
+    el.btnConfirmReset.textContent = 'Deleting…';
+    Store.deleteAccount().then(function () {
+      window.location.reload();
+    }).catch(function (error) {
+      el.btnConfirmReset.disabled = false;
+      el.btnConfirmReset.textContent = 'Delete account';
+      closeModal(el.confirmModal);
+      toast((error && error.message) || 'Could not delete your account.');
     });
-    ui.replyTimers = {};
-
-    Store.reset();
-    closeModal(el.confirmModal);
-    closeModal(el.matchModal);
-    closeModal(el.detailModal);
-    closeChat();
-    ui.animating = false;
-    ui.drag = null;
-    ui.currentProfile = null;
-    ui.detailProfileId = null;
-    renderAll();
-    switchScreen('discover', true);
-    toast('Demo reset. Fresh deck, fresh matches.');
   }
 
   /* =========================================================
@@ -967,6 +1204,7 @@
   function anyModalOpen() {
     return el.matchModal.classList.contains('is-open') ||
       el.detailModal.classList.contains('is-open') ||
+      el.editModal.classList.contains('is-open') ||
       el.confirmModal.classList.contains('is-open');
   }
 
@@ -1013,6 +1251,10 @@
     if (event.key === 'Escape') {
       if (el.confirmModal.classList.contains('is-open')) {
         closeModal(el.confirmModal);
+        return;
+      }
+      if (el.editModal.classList.contains('is-open')) {
+        closeEdit();
         return;
       }
       if (el.detailModal.classList.contains('is-open')) {

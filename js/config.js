@@ -1,27 +1,14 @@
 /**
- * Tinder demo — runtime configuration.
+ * Runtime configuration.
  *
- * This file is intentionally public. The Supabase "anon" key is designed to be
- * shipped to browsers; Row Level Security (RLS) in supabase/schema.sql is what
- * protects the data.
- *
- * The demo runs entirely from localStorage until you finish the Supabase
- * integration. See handoff.md for the exact steps.
+ * Both values below are public by design: the Supabase publishable (anon) key
+ * is meant to ship to browsers. Row Level Security in supabase/schema.sql is
+ * what protects the data. Never put a secret / service_role key here.
  */
 window.APP_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://udfemoobknnbgvoeejwk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Hm0QEeWjA0ibXPcPHUPL2g_e1LQ4VcF',
 
   // Supabase Storage bucket that holds profile photos.
   SUPABASE_BUCKET: 'profile-photos',
-
-  // Folder inside the bucket used by the demo seed images.
-  // User uploads should use their auth uid as the folder (see schema.sql).
-  SUPABASE_PHOTO_PREFIX: 'profiles',
-
-  // Flip to true after uploading the seed images to Supabase Storage.
-  USE_SUPABASE_IMAGES: false,
-
-  // Reserved for the backend migration; the demo ignores it for now.
-  USE_SUPABASE_BACKEND: false,
 };
