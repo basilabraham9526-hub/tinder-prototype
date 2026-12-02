@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Illustrated portrait of Maya">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB56B"/>
+      <stop offset="1" stop-color="#F25C54"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".52" stop-color="#F25C54" stop-opacity="0"/>
+      <stop offset="1" stop-color="#08080b" stop-opacity=".72"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".38" r=".62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="650" cy="180" r="165" fill="#ffffff" opacity=".1"/>
+  <circle cx="105" cy="760" r="240" fill="#000000" opacity=".08"/>
+  <circle cx="400" cy="430" r="296" fill="url(#glow)"/>
+  <circle cx="400" cy="430" r="300" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="2"/>
+  <circle cx="400" cy="430" r="348" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+  <path d="M118 236 C205 150 320 120 420 138" stroke="#ffffff" stroke-opacity=".2" stroke-width="3" fill="none"/>
+  <path d="M688 824 C610 890 500 905 414 884" stroke="#ffffff" stroke-opacity=".12" stroke-width="3" fill="none"/>
+    <g fill="#2A1810">
+    <circle cx="285" cy="308" r="90"/>
+    <circle cx="400" cy="252" r="108"/>
+    <circle cx="515" cy="308" r="90"/>
+    <circle cx="248" cy="408" r="62"/>
+    <circle cx="552" cy="408" r="62"/>
+    <circle cx="328" cy="238" r="72"/>
+    <circle cx="472" cy="238" r="72"/>
+  </g>
+  <path d="M92 1000 C114 842 240 776 400 776 C560 776 686 842 708 1000 Z" fill="#0F1B2D"/>
+  <path d="M322 772 C342 814 368 834 400 834 C432 834 458 814 478 772 C456 792 430 802 400 802 C370 802 344 792 322 772 Z" fill="#22314F"/>
+  <rect x="350" y="570" width="100" height="198" rx="47" fill="#A5673F"/>
+  <path d="M350 606 Q400 662 450 606 L450 660 Q400 706 350 660 Z" fill="#7E4A2A" opacity=".34"/>
+  <ellipse cx="256" cy="456" rx="29" ry="39" fill="#A5673F"/>
+  <ellipse cx="544" cy="456" rx="29" ry="39" fill="#A5673F"/>
+  <ellipse cx="400" cy="430" rx="145" ry="181" fill="#A5673F"/>
+  <ellipse cx="400" cy="438" rx="145" ry="181" fill="none" stroke="#7E4A2A" stroke-opacity=".18" stroke-width="2"/>
+  <ellipse cx="400" cy="338" rx="92" ry="64" fill="#ffffff" opacity=".07"/>
+    <g fill="#2A1810">
+    <circle cx="296" cy="318" r="48"/>
+    <circle cx="355" cy="286" r="52"/>
+    <circle cx="420" cy="272" r="54"/>
+    <circle cx="485" cy="294" r="50"/>
+    <circle cx="531" cy="342" r="44"/>
+    <circle cx="266" cy="372" r="38"/>
+  </g>
+  <path d="M312 400 Q340 384 368 398" stroke="#2A1810" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M432 398 Q460 384 488 400" stroke="#2A1810" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <ellipse cx="338" cy="438" rx="15" ry="19" fill="#241a18"/>
+  <ellipse cx="462" cy="438" rx="15" ry="19" fill="#241a18"/>
+  <circle cx="343" cy="431" r="4.2" fill="#ffffff" opacity=".92"/>
+  <circle cx="467" cy="431" r="4.2" fill="#ffffff" opacity=".92"/>
+  <path d="M322 466 Q338 474 354 466" stroke="#7E4A2A" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>
+  <path d="M446 466 Q462 474 478 466" stroke="#7E4A2A" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>
+  <path d="M400 448 C392 486 392 504 406 510" stroke="#7E4A2A" stroke-width="6" stroke-linecap="round" fill="none" opacity=".72"/>
+  <path d="M368 552 Q400 534 432 552 Q400 583 368 552 Z" fill="#8A3B45"/>
+  <path d="M382 551 Q400 545 418 551" stroke="#ffffff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="306" cy="506" r="20" fill="#ff7a7a" opacity=".17"/>
+  <circle cx="494" cy="506" r="20" fill="#ff7a7a" opacity=".17"/>
+      <circle cx="255" cy="508" r="22" fill="none" stroke="#F4C95D" stroke-width="6"/>
+  <circle cx="545" cy="508" r="22" fill="none" stroke="#F4C95D" stroke-width="6"/>
+  <rect width="800" height="1000" fill="url(#shade)"/>
+</svg>
